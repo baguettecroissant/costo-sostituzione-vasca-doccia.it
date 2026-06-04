@@ -1,0 +1,151 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuoteWidget from '../../components/QuoteWidget.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { siteConfig } from '../../../site.config';
+import { getAllDepartments, getCitiesByDepartment } from '../../lib/cities';
+
+export function getStaticPaths() {
+  const departments = getAllDepartments();
+  return departments.map(dept => ({
+    params: { dept: dept.code.toLowerCase() },
+    props: { dept },
+  }));
+}
+
+const { dept } = Astro.props;
+const cities = getCitiesByDepartment(dept.code);
+const allDepartments = getAllDepartments();
+const nearbyDepts = allDepartments.filter(d => d.region === dept.region && d.code !== dept.code).slice(0, 6);
+
+const region = dept.region;
+let multiplier = 1.0;
+const nord = ['Lombardia', 'Veneto', 'Piemonte', 'Liguria', 'Trentino-Alto Adige', 'Friuli-Venezia Giulia', "Valle d'Aosta", 'Emilia-Romagna'];
+const centro = ['Toscana', 'Lazio', 'Umbria', 'Marche', 'Abruzzo'];
+const sud = ['Campania', 'Puglia', 'Molise', 'Basilicata', 'Calabria'];
+const isole = ['Sicilia', 'Sardegna'];
+
+if (nord.includes(region)) multiplier = 1.10;
+else if (centro.includes(region)) multiplier = 1.00;
+else if (sud.includes(region)) multiplier = 0.85;
+else if (isole.includes(region)) multiplier = 0.80;
+
+const pStd = Math.round(1100 * multiplier);
+const pMid = Math.round(2000 * multiplier);
+const pPrem = Math.round(3100 * multiplier);
+
+const title = `Sostituzione Vasca con Doccia ${dept.name} (${dept.code}) — Preventivi & Prezzi 2026`;
+const description = `Confronta i costi per sostituire la vasca con una doccia nella provincia di ${dept.name} (${dept.code}). ${cities.length} comuni coperti. Ricevi preventivi gratuiti da ditte locali in ${dept.region}.`;
+
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "CollectionPage", "name": `Sostituzione Vasca con Doccia - ${dept.name}`, "description": description, "url": `https://${siteConfig.domain}/provincia/${dept.code.toLowerCase()}/` },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": `https://${siteConfig.domain}` },
+    { "@type": "ListItem", "position": 2, "name": "Preventivi Locali", "item": `https://${siteConfig.domain}/annuaire/` },
+    { "@type": "ListItem", "position": 3, "name": dept.name, "item": `https://${siteConfig.domain}/provincia/${dept.code.toLowerCase()}/` },
+  ]}
+];
+---
+
+<BaseLayout title={title} description={description} canonical={`/provincia/${dept.code.toLowerCase()}/`} jsonLd={jsonLd}>
+  <section class="gradient-hero text-white py-12 md:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[
+        { label: "Preventivi Locali", href: "/annuaire/" },
+        { label: dept.name, href: `/provincia/${dept.code.toLowerCase()}/` },
+      ]} />
+      <div class="grid lg:grid-cols-5 gap-10 items-start mt-6">
+        <div class="lg:col-span-3">
+          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1.5 rounded-full text-sm mb-4">
+            <span>📍</span><span>Regione {dept.region}</span>
+          </div>
+          <h1 class="text-2xl md:text-4xl font-extrabold leading-tight mb-4">
+            Sostituzione Vasca con Doccia nella provincia di {dept.name} ({dept.code})
+          </h1>
+          <p class="text-gray-300 leading-relaxed mb-6 max-w-xl text-base">
+            Trova ditte installatrici specializzate nella provincia di {dept.name}.
+            <strong class="text-white">{cities.length} comuni coperti</strong> con preventivi gratuiti e senza impegno.
+          </p>
+          <div class="flex flex-wrap gap-3 mb-6">
+            <span class="bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-1.5 rounded-full text-sm font-data">✓ {cities.length} comuni</span>
+            <span class="bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-1.5 rounded-full text-sm">✓ Installazione in 24 Ore</span>
+            <span class="bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-1.5 rounded-full text-sm">✓ Detrazioni al 50-75%</span>
+          </div>
+          <a href="#devis-form" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-lg hover:scale-[1.02] text-sm">
+            🚿 Preventivi Gratuiti a {dept.name}
+          </a>
+        </div>
+        <div class="lg:col-span-2" id="devis-form">
+          <div class="sticky top-20"><QuoteWidget keyword={`Sostituzione Vasca Doccia ${dept.name}`} city={dept.name} /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">🚿 Trasformare la vasca in doccia a {dept.name}</h2>
+      <div class="prose max-w-none text-gray-600 space-y-4">
+        <p>La provincia di <strong>{dept.name}</strong> ({dept.code}), situata in regione <strong>{dept.region}</strong>, dispone di ditte specializzate pronte a rimuovere la vecchia vasca e installare una cabina doccia moderna o una parete Walk-in in sole 24 ore.</p>
+        <p>Attraverso la nostra copertura capillare in <strong>{cities.length} comuni della provincia</strong>, verrai messo in contatto con ditte del territorio che eseguono sopralluoghi gratuiti ed allacci a regola d'arte con materiali antiscivolo di alta qualità.</p>
+      </div>
+    </section>
+
+    <section class="bg-gradient-to-r from-brand-50 to-brand-100 rounded-2xl border border-brand-200 p-6 md:p-8">
+      <h2 class="text-xl font-bold text-gray-900 mb-4">💰 Stima Prezzi Sostituzione Vasca Doccia — {dept.name}</h2>
+      <div class="grid sm:grid-cols-3 gap-4 mb-4">
+        <div class="bg-white rounded-xl p-4 text-center border border-gray-200">
+          <span class="block text-sm text-gray-500 mb-1">Soluzione Base</span>
+          <span class="block text-xl font-bold text-gray-900 font-data">{pStd.toLocaleString('it-IT')}€</span>
+          <span class="block text-xs text-gray-400">Piatto standard + box acrilico</span>
+        </div>
+        <div class="bg-white rounded-xl p-4 text-center border border-accent-200 ring-2 ring-accent-100">
+          <span class="block text-sm text-accent-500 font-medium mb-1">Soluzione Intermedia</span>
+          <span class="block text-xl font-bold text-gray-900 font-data">{pMid.toLocaleString('it-IT')}€</span>
+          <span class="block text-xs text-gray-400">Piatto resina + pannelli a parete</span>
+        </div>
+        <div class="bg-white rounded-xl p-4 text-center border border-gray-200">
+          <span class="block text-sm text-gray-500 mb-1">Premium / Accessibile</span>
+          <span class="block text-xl font-bold text-gray-900 font-data">{pPrem.toLocaleString('it-IT')}€</span>
+          <span class="block text-xs text-gray-400">Walk-in o seduta di sicurezza</span>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500">I prezzi indicati sono stime medie per un intervento completo chiavi in mano, escluse finiture di design di lusso ed IVA. Richiedi offerte personalizzate per confrontare le tariffe reali nella provincia di {dept.name}.</p>
+    </section>
+
+    <section>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">📍 Preventivi nei comuni di {dept.name} ({dept.code})</h2>
+      <p class="text-gray-500 text-sm mb-6">Seleziona il tuo comune per visualizzare la guida ai costi locali e richiedere il sopralluogo gratuito</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+        {cities.map((city) => (
+          <a href={`/sostituzione-vasca-doccia/${city.slug}/`} class="bg-white border border-gray-200 rounded-xl px-4 py-3 hover:border-brand-500 hover:shadow-md transition-all group text-center">
+            <span class="font-semibold text-gray-900 group-hover:text-brand-500 text-sm block">{city.name}</span>
+            <span class="text-xs text-gray-400">{city.zip}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    {nearbyDepts.length > 0 && (
+      <section>
+        <h2 class="text-xl font-bold text-gray-900 mb-4">🗺️ Province vicine in {dept.region}</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {nearbyDepts.map((nd) => (
+            <a href={`/provincia/${nd.code.toLowerCase()}/`} class="bg-white border border-gray-200 rounded-xl px-5 py-4 hover:border-brand-500 hover:shadow-md transition-all group">
+              <span class="font-semibold text-gray-900 group-hover:text-brand-500 text-sm block">{nd.name} ({nd.code})</span>
+              <span class="text-xs text-gray-400">{nd.count} {nd.count > 1 ? 'comuni' : 'comune'} • {nd.region}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="pb-20 md:pb-0">
+      <div class="bg-gradient-to-r from-brand-700 to-brand-900 rounded-2xl p-8 text-center text-white">
+        <h2 class="text-xl md:text-2xl font-bold mb-3">Richiedi fino a 4 preventivi gratuiti a {dept.name}</h2>
+        <p class="text-gray-300 mb-5 text-sm">Gratuito • Senza impegno • Ditte specializzate locali della provincia di {dept.name}</p>
+        <a href="#devis-form" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-bold px-8 py-3.5 rounded-xl transition-all shadow-lg hover:scale-[1.02]">Richiedi preventivo gratis →</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

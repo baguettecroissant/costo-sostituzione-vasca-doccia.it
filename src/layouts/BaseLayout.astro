@@ -1,0 +1,180 @@
+---
+import { siteConfig } from '../../site.config';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonical?: string;
+  ogType?: string;
+  noindex?: boolean;
+  jsonLd?: object[];
+}
+
+const {
+  title,
+  description = siteConfig.description,
+  canonical,
+  ogType = 'website',
+  noindex = false,
+  jsonLd = [],
+} = Astro.props;
+
+const canonicalUrl = canonical
+  ? `https://${siteConfig.domain}${canonical}`
+  : Astro.url.href;
+---
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonicalUrl} />
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+  <!-- Open Graph -->
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content={ogType} />
+  <meta property="og:url" content={canonicalUrl} />
+  <meta property="og:site_name" content={siteConfig.name} />
+  <meta property="og:locale" content="it_IT" />
+  <meta property="og:image" content={`https://${siteConfig.domain}/images/hero.jpg`} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon.ico" />
+
+  <!-- Preconnect + Google Fonts: Plus Jakarta Sans (headings), Work Sans (body), Space Mono (data/prices) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=Work+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <!-- JSON-LD Structured Data -->
+  {jsonLd.map((schema) => (
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  ))}
+</head>
+<body class="min-h-screen bg-white flex flex-col">
+  <!-- Header -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <a href="/" class="flex items-center gap-2 group">
+          <span class="text-2xl">{siteConfig.niche.emoji}</span>
+          <span class="font-bold text-lg text-gray-900 group-hover:text-accent-500 transition-colors">
+            {siteConfig.name}
+          </span>
+        </a>
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
+          <a href="/" class="hover:text-accent-500 transition-colors">Home</a>
+          <a href="/annuaire/" class="hover:text-accent-500 transition-colors">Città</a>
+          <a href="/guida/" class="hover:text-accent-500 transition-colors">Blog & Guide</a>
+          <a href="/devis/" class="hover:text-accent-500 transition-colors">Preventivi</a>
+        </nav>
+        <a href="/devis/" class="bg-accent-500 hover:bg-accent-600 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition-all shadow-sm hover:scale-[1.02]">
+          Preventivo Gratis →
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 pt-16">
+    <slot />
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-dark text-gray-400 py-12 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid md:grid-cols-3 gap-8 mb-8">
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="text-2xl">{siteConfig.niche.emoji}</span>
+            <span class="text-white font-bold">{siteConfig.name}</span>
+          </div>
+          <p class="text-sm leading-relaxed">{siteConfig.tagline}</p>
+        </div>
+        <div>
+          <h4 class="text-white font-semibold mb-4">Navigazione</h4>
+          <ul class="space-y-2 text-sm">
+            <li><a href="/" class="hover:text-white transition-colors">Home</a></li>
+            <li><a href="/annuaire/" class="hover:text-white transition-colors">Preventivi per Città</a></li>
+            <li><a href="/guida/" class="hover:text-white transition-colors">Blog & Guide</a></li>
+            <li><a href="/devis/" class="hover:text-white transition-colors">Richiedi Preventivo</a></li>
+            <li><a href="/mentions-legales/" class="hover:text-white transition-colors">Note Legali & Privacy</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-white font-semibold mb-4">Informazioni</h4>
+          <ul class="space-y-2 text-sm">
+            <li>Servizio 100% gratuito</li>
+            <li>Imprese edili verificate</li>
+            <li>Prezzi indicativi 2026</li>
+            <li><a href={siteConfig.edilnet.affiliateLink} target="_blank" rel="noopener nofollow sponsored" class="hover:text-white transition-colors">Richiedi su Edilnet.it →</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="border-t border-gray-800 pt-6 text-center text-xs">
+        <p>© {new Date().getFullYear()} {siteConfig.name} — Tutti i diritti riservati. I prezzi indicati sono stime medie a scopo informativo.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Sticky Mobile CTA -->
+  <div id="sticky-cta" class="fixed bottom-0 left-0 right-0 md:hidden z-40 bg-white border-t border-gray-200 p-3 shadow-xl sticky-cta-enter transition-transform duration-300" style="transform: translateY(100%);">
+    <a href="#devis-form" class="block w-full bg-accent-500 hover:bg-accent-600 text-white text-center py-3.5 rounded-xl font-bold text-base shadow-lg transition-all">
+      {siteConfig.niche.emoji} Preventivo Gratis — Senza Impegno
+    </a>
+  </div>
+
+  <script is:inline>
+  (function() {
+    var cta = document.getElementById('sticky-cta');
+    if (!cta) return;
+
+    if (window.location.pathname === '/devis' || window.location.pathname === '/devis/') {
+      cta.style.display = 'none';
+      return;
+    }
+
+    var formVisible = false;
+    var scrolledPastHero = false;
+
+    function updateCTA() {
+      if (formVisible || !scrolledPastHero) {
+        cta.style.transform = 'translateY(100%)';
+      } else {
+        cta.style.transform = 'translateY(0)';
+      }
+    }
+
+    window.addEventListener('scroll', function() {
+      scrolledPastHero = window.scrollY > 300;
+      updateCTA();
+    }, { passive: true });
+
+    var formEl = document.getElementById('devis-form');
+    if (formEl && 'IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function(entries) {
+        formVisible = entries[0].isIntersecting;
+        updateCTA();
+      }, { threshold: 0.3 });
+      observer.observe(formEl);
+    }
+
+    cta.querySelector('a').addEventListener('click', function(e) {
+      if (formEl) {
+        e.preventDefault();
+        formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

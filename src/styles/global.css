@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* === Custom Design Tokens — Costo Sostituzione Vasca con Doccia === */
+@theme {
+  --color-brand-50: #F0FDFA;  /* primary-light */
+  --color-brand-100: #CCFBF1;
+  --color-brand-200: #99F6E4;
+  --color-brand-300: #5EEAD4;
+  --color-brand-500: #0D9488; /* primary (Teal) */
+  --color-brand-600: #0F766E; /* secondary (Teal Dark) */
+  --color-brand-700: #0F766E;
+  --color-brand-800: #115E59;
+  --color-brand-900: #134E4A;
+
+  --color-accent-400: #A78BFA;
+  --color-accent-500: #7C3AED; /* accent (Purple CTA) */
+  --color-accent-600: #6D28D9; /* accent-hover */
+
+  --color-dark: #1E293B;      /* text / dark */
+}
+
+/* === Global Styles === */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Work Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: #1E293B;
+  background-color: #FAFFFE; /* bg — leggerissima tinta acqua */
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Monospace for prices and data */
+.font-data {
+  font-family: 'Space Mono', monospace;
+}
+
+/* === Hero Gradient — Teal overlay with deep slate === */
+.gradient-hero {
+  background: linear-gradient(135deg, #1E293B 0%, #0F766E 60%, #0D9488 100%);
+}
+
+/* === Sticky CTA Animation === */
+.sticky-cta-enter {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* === FAQ Accordion === */
+details summary {
+  cursor: pointer;
+  list-style: none;
+}
+details summary::-webkit-details-marker {
+  display: none;
+}
+details[open] summary .faq-chevron {
+  transform: rotate(180deg);
+}
+.faq-chevron {
+  transition: transform 0.2s ease;
+}
+
+/* === CTA Buttons — Accent Purple with Scale Effect + Shadow === */
+.cta-button {
+  background-color: #7C3AED;
+  color: white;
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 10px 15px -3px rgba(124, 58, 237, 0.3), 0 4px 6px -4px rgba(124, 58, 237, 0.3);
+  transition: all 0.2s ease-in-out;
+}
+
+.cta-button:hover {
+  background-color: #6D28D9;
+  transform: scale(1.03);
+  box-shadow: 0 20px 25px -5px rgba(124, 58, 237, 0.4), 0 8px 10px -6px rgba(124, 58, 237, 0.4);
+}
+
+/* === Cards with rounded corners and soft shadows === */
+.card-subtle {
+  background: white;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px; /* border-radius 12px moderno */
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+  transition: box-shadow 0.2s ease;
+}
+
+.card-subtle:hover {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+}

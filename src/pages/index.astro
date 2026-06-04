@@ -1,0 +1,196 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import QuoteWidget from '../components/QuoteWidget.astro';
+import PriceTable from '../components/PriceTable.astro';
+import ProcessSteps from '../components/ProcessSteps.astro';
+import FAQ from '../components/FAQ.astro';
+import { siteConfig } from '../../site.config';
+import { getAllCities } from '../lib/cities';
+import { blogArticles } from '../data/blog-articles';
+
+const topCities = getAllCities().slice(0, 20);
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": siteConfig.name,
+    "url": `https://${siteConfig.domain}`,
+    "description": siteConfig.description,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": siteConfig.faq.map(f => ({
+      "@type": "Question",
+      "name": f.q,
+      "acceptedAnswer": { "@type": "Answer", "text": f.a }
+    }))
+  }
+];
+---
+
+<BaseLayout
+  title={`${siteConfig.niche.heroTitle} | ${siteConfig.name}`}
+  description={siteConfig.description}
+  canonical="/"
+  jsonLd={jsonLd}
+>
+  <!-- Hero Section with Image -->
+  <section class="relative text-white py-16 md:py-24 overflow-hidden">
+    <div class="absolute inset-0">
+      <img src="/images/hero.jpg" alt="Sostituzione vasca con doccia moderna walk-in" class="w-full h-full object-cover" />
+      <div class="absolute inset-0 bg-gradient-to-r from-[#1E293B]/95 via-[#0F766E]/85 to-[#0D9488]/70"></div>
+    </div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div class="grid lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-sm mb-6">
+            <span class="w-2 h-2 bg-teal-400 rounded-full animate-pulse"></span>
+            ✓ Servizio Chiavi in Mano — In 1 Solo Giorno
+          </div>
+          <h1 class="text-3xl md:text-5xl font-extrabold leading-tight mb-6">
+            {siteConfig.niche.heroTitle}
+          </h1>
+          <p class="text-lg text-gray-200 leading-relaxed mb-8 max-w-lg">
+            {siteConfig.niche.heroSubtitle}
+          </p>
+          <div class="flex flex-wrap gap-3">
+            {siteConfig.trustBadges.map((badge) => (
+              <span class="bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-1.5 rounded-full text-sm font-medium">
+                ✓ {badge}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div class="lg:block" id="devis-form">
+          <QuoteWidget keyword={siteConfig.niche.name} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Intro Text -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="max-w-3xl mx-auto text-center">
+      <h2 class="text-2xl md:text-3xl font-bold text-gray-900 mb-6">
+        Perché scegliere la {siteConfig.niche.nameShort}?
+      </h2>
+      <div class="text-gray-600 leading-relaxed space-y-4">
+        {siteConfig.introText.split('\n\n').map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Choose Us -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+    <div class="bg-brand-50 rounded-2xl p-6 md:p-8 border border-brand-100">
+      <h3 class="text-xl font-bold text-gray-900 mb-4">✅ Perché utilizzare il nostro servizio di preventivi?</h3>
+      <div class="grid sm:grid-cols-2 gap-4">
+        {siteConfig.whyChooseUs.map((item) => (
+          <div class="flex items-start gap-3">
+            <span class="text-accent-500 mt-0.5 font-bold">→</span>
+            <span class="text-sm text-gray-700">{item}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Process -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <ProcessSteps />
+  </section>
+
+  <!-- Price Table -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <PriceTable />
+  </section>
+
+  <!-- City Grid -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <h2 class="text-2xl font-bold text-gray-900 mb-2">
+      📍 Sostituzione Vasca con Doccia per Città
+    </h2>
+    <p class="text-gray-500 mb-6 text-sm">Richiedi un sopralluogo gratuito ed un preventivo personalizzato nella tua città</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+      {topCities.map((city) => (
+        <a
+          href={`/sostituzione-vasca-doccia/${city.slug}/`}
+          class="bg-white border border-gray-200 rounded-xl px-4 py-3 hover:border-brand-500 hover:shadow-md transition-all group text-center"
+        >
+          <span class="font-semibold text-gray-900 group-hover:text-brand-500 text-sm">{city.name}</span>
+          <span class="block text-xs text-gray-400 mt-0.5">{city.zip} • {city.deptCode}</span>
+        </a>
+      ))}
+    </div>
+    <div class="text-center mt-8">
+      <a href="/annuaire/" class="inline-block bg-white border border-gray-200 text-brand-700 font-semibold px-6 py-3 rounded-xl hover:bg-gray-50 transition-colors shadow-sm text-sm">
+        Tutte le città d'Italia →
+      </a>
+    </div>
+  </section>
+
+  <!-- Guides & Conseils (Maillage interne) -->
+  <section class="bg-gray-50 py-12 border-y border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-end mb-8">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-900 mb-2">📚 Guide & Consigli Utili</h2>
+          <p class="text-gray-500 text-sm">Tutto quello che c'è da sapere per trasformare la vasca in doccia senza sorprese</p>
+        </div>
+        <a href="/guida/" class="hidden sm:block text-brand-700 hover:text-brand-900 font-semibold text-sm transition-colors">
+          Vedi tutte le guide →
+        </a>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {blogArticles.slice(0, 8).map((article) => (
+          <a href={`/guida/${article.slug}/`} class="group bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+            <div class="aspect-video w-full overflow-hidden bg-gray-100">
+              <img src={article.image} alt={article.title} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="text-lg">{article.emoji}</span>
+                <span class="text-xs font-semibold uppercase tracking-wider text-accent-500 bg-teal-50/50 px-2 py-1 rounded-md">{article.category}</span>
+              </div>
+              <h3 class="font-bold text-gray-900 group-hover:text-brand-500 transition-colors line-clamp-2 mb-2 leading-tight">
+                {article.title}
+              </h3>
+              <p class="text-sm text-gray-500 line-clamp-2">
+                {article.excerpt}
+              </p>
+            </div>
+          </a>
+        ))}
+      </div>
+      <div class="mt-6 text-center sm:hidden">
+        <a href="/guida/" class="inline-block bg-white border border-gray-200 text-gray-700 font-medium px-6 py-3 rounded-xl hover:bg-gray-50 transition-colors w-full">
+          Vedi tutti i guide
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <FAQ items={siteConfig.faq} />
+  </section>
+
+  <!-- Final CTA -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="bg-gradient-to-r from-brand-700 to-brand-900 rounded-2xl p-8 md:p-12 text-center text-white">
+      <h2 class="text-2xl md:text-3xl font-bold mb-4">
+        Pronto a sostituire la tua vasca con una doccia?
+      </h2>
+      <p class="text-gray-300 mb-6 max-w-lg mx-auto text-sm md:text-base">
+        Confronta fino a 4 preventivi gratuiti da imprese ed installatori qualificati nella tua zona. Servizio 100% gratuito e senza impegno.
+      </p>
+      <a href="#devis-form" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-bold px-8 py-4 rounded-xl transition-all shadow-lg text-lg hover:scale-[1.02]">
+        🚿 Richiedi Preventivi Gratis →
+      </a>
+    </div>
+  </section>
+</BaseLayout>

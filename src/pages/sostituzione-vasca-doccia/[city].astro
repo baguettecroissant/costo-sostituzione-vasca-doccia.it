@@ -1,0 +1,474 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuoteWidget from '../../components/QuoteWidget.astro';
+import PriceTable from '../../components/PriceTable.astro';
+import ProcessSteps from '../../components/ProcessSteps.astro';
+import FAQ from '../../components/FAQ.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CtaBanner from '../../components/CtaBanner.astro';
+import { siteConfig } from '../../../site.config';
+import { getAllCities, getNearbyCities } from '../../lib/cities';
+import localContentRaw from '../../data/local-content.json';
+
+const localContent = localContentRaw as Record<string, {
+  intro: string;
+  local_tip: string;
+  history_anecdote: string;
+  faq_local: { question: string; answer: string };
+  faq_locals?: { question: string; answer: string }[];
+  market_data: string;
+  external_links: { label: string; url: string; desc: string }[];
+  internal_links: { label: string; url: string }[];
+  water_hardness?: string;
+  housing_stats?: string;
+  regulatory_info?: string;
+  technical_specs?: string;
+  seismic_info?: string;
+  elderly_pct?: number;
+  seismic_zone?: number;
+  climate_zone?: string;
+  best_season?: string;
+}>;
+
+export function getStaticPaths() {
+  const allCities = getAllCities();
+  return allCities.map(city => ({
+    params: { city: city.slug },
+    props: { city },
+  }));
+}
+
+const { city } = Astro.props;
+const nearbyCities = getNearbyCities(city, 8);
+const lc = localContent[city.slug];
+
+const seed = city.slug.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+
+function hash(str) {
+  return str.split('').reduce((a, c, i) => a + c.charCodeAt(0) * (i + 1), 0);
+}
+
+function priceVar(base, seedVal, region, cityName) {
+  let multiplier = 1.0;
+  if (['Milano', 'Roma', 'Firenze'].includes(cityName)) {
+    multiplier = 1.25;
+  } else {
+    const nord = ['Lombardia', 'Veneto', 'Piemonte', 'Liguria', 'Trentino-Alto Adige', 'Trentino Alto Adige', 'Friuli-Venezia Giulia', 'Friuli Venezia Giulia', "Valle d'Aosta", 'Emilia-Romagna', 'Emilia Romagna'];
+    const centro = ['Toscana', 'Lazio', 'Umbria', 'Marche', 'Abruzzo'];
+    const sud = ['Campania', 'Puglia', 'Molise', 'Basilicata', 'Calabria'];
+    const isole = ['Sicilia', 'Sardegna'];
+    
+    if (nord.includes(region)) multiplier = 1.10;
+    else if (centro.includes(region)) multiplier = 1.00;
+    else if (sud.includes(region)) multiplier = 0.85;
+    else if (isole.includes(region)) multiplier = 0.80;
+  }
+  const variation = 0.93 + (hash(String(seedVal)) % 15) / 100;
+  return Math.round(base * multiplier * variation);
+}
+
+const pMin = priceVar(1000, seed, city.region, city.name);
+const pMax = priceVar(3500, seed, city.region, city.name);
+
+const title = siteConfig.niche.seoTitleTemplate.replace('{city}', city.name).replace('{zip}', city.zip);
+const description = siteConfig.niche.metaDescTemplate
+  .replace('{city}', city.name)
+  .replace('{PREZZO_MIN}', pMin.toLocaleString('it-IT'))
+  .replace('{PREZZO_MAX}', pMax.toLocaleString('it-IT'));
+
+const localFaqs = lc?.faq_locals || (lc ? [lc.faq_local] : []);
+const faqItems = [
+  ...siteConfig.faq.slice(0, 3),
+  ...localFaqs.map(f => ({ q: f.question, a: f.answer })),
+];
+
+// OpenStreetMap embed URL
+const osmBbox = `${(city.lng - 0.025).toFixed(4)},${(city.lat - 0.018).toFixed(4)},${(city.lng + 0.025).toFixed(4)},${(city.lat + 0.018).toFixed(4)}`;
+const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${osmBbox}&layer=mapnik&marker=${city.lat},${city.lng}`;
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "name": `${siteConfig.niche.name} a ${city.name}`,
+    "description": description,
+    "areaServed": {
+      "@type": "City",
+      "name": city.name,
+      "postalCode": city.zip,
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": city.lat,
+        "longitude": city.lng
+      }
+    },
+    "provider": { "@type": "LocalBusiness", "name": siteConfig.name, "url": `https://${siteConfig.domain}/sostituzione-vasca-doccia/${city.slug}/` },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": `https://${siteConfig.domain}` },
+      { "@type": "ListItem", "position": 2, "name": "Preventivi Locali", "item": `https://${siteConfig.domain}/annuaire/` },
+      { "@type": "ListItem", "position": 3, "name": city.name, "item": `https://${siteConfig.domain}/sostituzione-vasca-doccia/${city.slug}/` },
+    ]
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqItems.map(f => ({
+      "@type": "Question",
+      "name": f.q.replace('{city}', city.name),
+      "acceptedAnswer": { "@type": "Answer", "text": f.a.replace('{city}', city.name) }
+    }))
+  }
+];
+
+const introVariants = [
+  "Rinnova il bagno in sole 24 ore dicendo addio alla vecchia vasca da bagno scomoda",
+  "Più spazio in bagno, meno consumi di acqua e massima facilità di pulizia quotidiana",
+  "Con le detrazioni fiscali al 50% ed al 75% per barriere architettoniche è il momento perfetto per agire",
+  "Un intervento veloce senza macerie e polvere fastidiose, con formula chiavi in mano",
+  "Piatto doccia antiscivolo effetto pietra e box doccia in cristallo temperato anticalcare",
+  "Confrontare preventivi da ditte qualificate vicino a te garantisce il miglior prezzo finale",
+  "Ideale per la sicurezza di anziani e persone con ridotta mobilità in famiglia",
+  "Nessuna opera muraria complessa, rimozione vasca e installazione doccia in una sola giornata"
+];
+
+const introVar = introVariants[seed % introVariants.length];
+
+const introSpintax = `Vuoi sostituire la vasca con una doccia a **${city.name}**? ${introVar}. I professionisti della zona di **${city.provincia || city.deptName}** propongono soluzioni chiavi in mano a partire da **${pMin.toLocaleString('it-IT')}€**, con interventi completabili anche in una sola giornata.`;
+
+const benefits = [
+  `**Installazione in 24 ore** senza lunghe opere murarie a ${city.name}`,
+  `Ditte **specializzate e verificate** nella provincia di ${city.deptName}`,
+  `Detrazioni fiscali **Bonus Casa 50%** e **Bonus Barriere 75%**`,
+  `Piatto doccia **antiscivolo in mineralmarmo** per la massima sicurezza`,
+  `Rivestimento pareti con **pannelli di design senza fughe**`,
+  `Preventivi gratuiti e **sopralluogo tecnico senza impegno**`,
+];
+
+const shuffledBenefits = [...benefits].sort((a, b) => {
+  const ha = a.charCodeAt(seed % a.length);
+  const hb = b.charCodeAt(seed % b.length);
+  return ha - hb;
+});
+---
+
+<BaseLayout title={title} description={description} canonical={`/sostituzione-vasca-doccia/${city.slug}/`} jsonLd={jsonLd}>
+  <!-- Hero -->
+  <section class="gradient-hero text-white py-12 md:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[
+        { label: "Preventivi Locali", href: "/annuaire/" },
+        { label: city.region, href: `/provincia/${city.deptCode.toLowerCase()}/` },
+        { label: city.name, href: `/sostituzione-vasca-doccia/${city.slug}/` },
+      ]} />
+      <div class="grid lg:grid-cols-5 gap-10 items-start mt-6">
+        <div class="lg:col-span-3">
+          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full text-xs md:text-sm mb-4">
+            <span class="w-2 h-2 bg-teal-400 rounded-full animate-pulse"></span>
+            ✓ Badge Fiducia: Installazione in 24 Ore
+          </div>
+          <h1 class="text-2xl md:text-4xl font-extrabold leading-tight mb-6">
+            Sostituzione vasca con doccia a {city.name} — Prezzi chiavi in mano {city.zip}
+          </h1>
+          <div class="mb-8 space-y-4">
+            <p class="text-gray-200 leading-relaxed text-base" set:html={introSpintax} />
+            {lc && <p class="text-gray-300 leading-relaxed text-sm" set:html={lc.intro.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />}
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3 mb-8">
+            {shuffledBenefits.map((b) => (
+              <div class="flex items-start gap-2 bg-white/5 backdrop-blur-sm rounded-lg px-4 py-3 border border-white/10">
+                <span class="text-teal-400 mt-0.5">✓</span>
+                <span class="text-sm text-gray-200" set:html={b.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
+              </div>
+            ))}
+          </div>
+          <a href="#devis-form" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-lg text-base hover:scale-[1.02]">
+            🚿 Richiedi 4 preventivi gratuiti a {city.name}
+          </a>
+        </div>
+        <div class="lg:col-span-2" id="devis-form">
+          <div class="sticky top-20">
+            <QuoteWidget keyword={`${siteConfig.niche.name} ${city.name}`} city={city.name} />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    {lc && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">
+          🚿 Guida alla trasformazione vasca in doccia a {city.name} ({city.deptCode})
+        </h2>
+        <div class="prose max-w-none text-gray-600 space-y-4">
+          <div class="bg-brand-50 border-l-4 border-brand-500 p-4 rounded-r-lg my-6">
+            <h3 class="text-brand-900 font-bold text-base mb-2">💡 Consiglio locale — {city.name}</h3>
+            <p class="text-brand-800 text-sm" set:html={lc.local_tip} />
+          </div>
+          <p class="italic text-gray-500 border-l-2 border-gray-200 pl-4">
+            📜 {lc.history_anecdote}
+          </p>
+        </div>
+      </section>
+    )}
+
+    <CtaBanner city={city.name} />
+
+    <!-- 📍 Google Maps / OpenStreetMap Embed -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+      <h2 class="text-xl font-bold text-gray-900 mb-4">
+        📍 Sostituzione vasca con doccia a {city.name} — Mappa della zona
+      </h2>
+      <p class="text-sm text-gray-500 mb-4">
+        Il nostro servizio copre l'intero comune di <strong>{city.name}</strong> ({city.zip}) e i comuni limitrofi della provincia di {city.deptName}. Le ditte edili partner operano localmente garantendo rapidità di sopralluogo e installazione.
+      </p>
+      <div class="rounded-xl overflow-hidden border border-gray-200">
+        <iframe
+          src={osmUrl}
+          width="100%"
+          height="320"
+          style="border:0"
+          loading="lazy"
+          title={`Mappa di ${city.name} — zona di intervento per la sostituzione della vasca con la doccia`}
+          referrerpolicy="no-referrer"
+        ></iframe>
+      </div>
+      <p class="text-xs text-gray-400 mt-2 text-right">
+        Coordinate: {city.lat.toFixed(4)}°N, {city.lng.toFixed(4)}°E — © <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener nofollow" class="underline hover:text-brand-500">OpenStreetMap</a>
+      </p>
+    </section>
+
+    {lc?.market_data && (
+      <section class="bg-gradient-to-r from-brand-50 to-brand-100 rounded-2xl border border-brand-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          📊 Barometro dei prezzi locali — {city.deptName} ({city.deptCode})
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.market_data} />
+      </section>
+    )}
+
+    <section>
+      <p class="text-sm text-gray-500 mb-4">
+        * I prezzi riportati di seguito sono stime medie rilevate sul territorio nazionale per interventi chiavi in mano. A {city.name} ({city.region}) le tariffe possono variare a seconda dello stato degli scarichi.
+      </p>
+      <PriceTable />
+    </section>
+
+    <CtaBanner city={city.name} />
+
+    <!-- Highlight Box "Chiavi in mano: cosa include" -->
+    <section class="bg-blue-50 border border-blue-200 rounded-2xl p-6 md:p-8">
+      <h3 class="text-lg font-bold text-blue-900 mb-4">💎 Servizio Chiavi in Mano: Cosa include</h3>
+      <div class="grid sm:grid-cols-2 gap-4 text-sm text-blue-800">
+        <div class="flex items-center gap-2">✔ Rimozione e smaltimento vecchia vasca in discarica</div>
+        <div class="flex items-center gap-2">✔ Adeguamento dello scarico e tubature locali</div>
+        <div class="flex items-center gap-2">✔ Posa del nuovo piatto doccia in mineralmarmo</div>
+        <div class="flex items-center gap-2">✔ Rivestimento pareti con pannelli decorativi</div>
+        <div class="flex items-center gap-2">✔ Montaggio box doccia e colonna idraulica</div>
+        <div class="flex items-center gap-2">✔ Pulizia finale e collaudo tenuta stagna</div>
+      </div>
+    </section>
+
+    <!-- Comparativo "Vasca vs Doccia" (tabella pro/contro) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+      <h2 class="text-xl font-bold text-gray-900 mb-4">⚖ Vasca vs Doccia: Confronto Pro e Contro</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-500 border-collapse border border-gray-200">
+          <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 border border-gray-200">Fattore</th>
+              <th class="px-6 py-3 border border-gray-200">Vasca da Bagno</th>
+              <th class="px-6 py-3 border border-gray-200">Doccia Moderna</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="bg-white border-b">
+              <td class="px-6 py-4 font-semibold text-gray-950 border border-gray-200">Consumo Acqua</td>
+              <td class="px-6 py-4 border border-gray-200">Alto (150-200 litri a bagno)</td>
+              <td class="px-6 py-4 border border-gray-200 text-green-600 font-semibold">Basso (40-60 litri a doccia)</td>
+            </tr>
+            <tr class="bg-gray-50 border-b">
+              <td class="px-6 py-4 font-semibold text-gray-950 border border-gray-200">Sicurezza</td>
+              <td class="px-6 py-4 border border-gray-200">Bassa (rischio cadute da scavalco)</td>
+              <td class="px-6 py-4 border border-gray-200 text-green-600 font-semibold">Alta (piatto antiscivolo filo pavimento)</td>
+            </tr>
+            <tr class="bg-white border-b">
+              <td class="px-6 py-4 font-semibold text-gray-950 border border-gray-200">Spazio Occupato</td>
+              <td class="px-6 py-4 border border-gray-200">Elevato (almeno 1.2 mq)</td>
+              <td class="px-6 py-4 border border-gray-200 text-green-600 font-semibold">Flessibile (da 0.5 mq in su)</td>
+            </tr>
+            <tr class="bg-gray-50">
+              <td class="px-6 py-4 font-semibold text-gray-950 border border-gray-200">Pulizia</td>
+              <td class="px-6 py-4 border border-gray-200">Faticosa (superfici curve e ampie)</td>
+              <td class="px-6 py-4 border border-gray-200 text-green-600 font-semibold">Facile (pannelli continui senza fughe)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sezione "Per chi è pensata" (anziani, famiglie, spazi ridotti) -->
+    <section class="grid sm:grid-cols-3 gap-4">
+      <div class="bg-white border border-gray-200 rounded-xl p-5 text-center">
+        <span class="text-3xl block mb-2">👴</span>
+        <h4 class="font-bold text-gray-900 mb-2">Anziani e PMR</h4>
+        <p class="text-xs text-gray-600">Elimina le barriere fisiche e il rischio di scivolamento grazie a sedili interni, maniglioni e piatti antiscivolo a filo pavimento.</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-5 text-center">
+        <span class="text-3xl block mb-2">🚿</span>
+        <h4 class="font-bold text-gray-900 mb-2">Chi ama la praticità</h4>
+        <p class="text-xs text-gray-600">Ottimo per ritmi quotidiani veloci, facilità estrema di pulizia e vetri trattati anticalcare che non trattengono lo sporco.</p>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-5 text-center">
+        <span class="text-3xl block mb-2">📐</span>
+        <h4 class="font-bold text-gray-900 mb-2">Bagni piccoli</h4>
+        <p class="text-xs text-gray-600">Libera spazio calpestabile utile per inserire mobili o elettrodomestici (es. lavatrice), raddoppiando l'ariosità del locale.</p>
+      </div>
+    </section>
+
+    <!-- 📋 Regulatory Info -->
+    {lc?.regulatory_info && (
+      <section class="bg-amber-50 rounded-2xl border border-amber-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          📋 Agevolazioni fiscali, Bonus e Norme a {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.regulatory_info} />
+      </section>
+    )}
+
+    <!-- 💧 Water Hardness -->
+    {lc?.water_hardness && (
+      <section class="bg-cyan-50 rounded-2xl border border-cyan-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          💧 Impatto della durezza dell'acqua sulla doccia — {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.water_hardness} />
+      </section>
+    )}
+
+    <!-- 🏠 Housing Stats -->
+    {lc?.housing_stats && (
+      <section class="bg-purple-50 rounded-2xl border border-purple-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          🏠 Stato del patrimonio edilizio a {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.housing_stats} />
+      </section>
+    )}
+
+    <!-- 🔧 Technical Specs -->
+    {lc?.technical_specs && (
+      <section class="bg-gray-50 rounded-2xl border border-gray-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          🔧 Specifiche tecniche dell'installazione a {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.technical_specs} />
+      </section>
+    )}
+
+    <!-- ⚠️ Seismic Info (only for zones 1-2) -->
+    {lc?.seismic_info && (
+      <section class="bg-red-50 rounded-2xl border border-red-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          ⚠️ Sicurezza sismica e fissaggio cabina doccia a {city.name}
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm" set:html={lc.seismic_info} />
+      </section>
+    )}
+
+    <ProcessSteps />
+
+    {lc ? (
+      <FAQ items={[...siteConfig.faq.slice(0, 3), ...localFaqs.map(f => ({ q: f.question, a: f.answer }))]} cityName={city.name} />
+    ) : (
+      <FAQ items={siteConfig.faq} cityName={city.name} />
+    )}
+
+    {/* Elderly & Accessibility Section */}
+    {lc?.elderly_pct && (
+      <section class="bg-green-50 rounded-2xl border border-green-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          👴 Popolazione anziana e accessibilità del bagno — {city.name}
+        </h2>
+        <div class="text-gray-700 leading-relaxed text-sm space-y-3">
+          <p>A <strong>{city.name}</strong>, circa il <strong>{lc.elderly_pct}%</strong> della popolazione ha più di 65 anni, pari a circa <strong>{Math.round(city.pop * lc.elderly_pct / 100).toLocaleString('it-IT')}</strong> residenti. Per questa fascia di popolazione, la sostituzione della vasca con una doccia accessibile è un intervento prioritario di sicurezza domestica.</p>
+          <p>L'intervento di conversione con <strong>piatto doccia a filo pavimento</strong> (gradino ≤ 2,5 cm), <strong>maniglioni in acciaio inox</strong> e <strong>sedile ribaltabile</strong> consente di accedere al <strong>Bonus Barriere Architettoniche al 75%</strong> (detrazione in 5 anni, limite 50.000€). Per un intervento da 2.500€, il costo effettivo scende a soli <strong>625€</strong>.</p>
+          <p>Contatta i <strong>Servizi Sociali del Comune di {city.name}</strong> per informazioni su eventuali contributi regionali a fondo perduto per l'adattamento dell'abitazione.</p>
+        </div>
+      </section>
+    )}
+
+    {/* Best Season Section */}
+    {lc?.best_season && (
+      <section class="bg-orange-50 rounded-2xl border border-orange-200 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">
+          📅 Quando fare i lavori a {city.name}?
+        </h2>
+        <p class="text-gray-700 leading-relaxed text-sm">Il periodo migliore per la sostituzione vasca-doccia a <strong>{city.name}</strong> è <strong>{lc.best_season}</strong>. Le temperature stabili favoriscono l'asciugatura ottimale dei sigillanti e della guaina impermeabile, garantendo una tenuta stagna perfetta. In questo periodo, le ditte della zona hanno anche maggiore disponibilità, con tempi di attesa ridotti tra la richiesta del preventivo e l'inizio dei lavori.</p>
+      </section>
+    )}
+
+    {lc?.external_links && lc.external_links.length > 0 && (
+      <section class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">🔗 Link utili istituzionali — {city.name}</h2>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {lc.external_links.map((link) => (
+            <a href={link.url} target="_blank" rel="noopener nofollow sponsored" class="flex items-start gap-3 bg-gray-50 rounded-xl p-4 border border-gray-100 hover:border-brand-500 hover:shadow-sm transition-all group">
+              <span class="text-brand-500 mt-0.5">🏛️</span>
+              <div>
+                <span class="font-semibold text-gray-900 group-hover:text-brand-500 text-sm block transition-colors">{link.label}</span>
+                <span class="text-xs text-gray-500">{link.desc}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {lc?.internal_links && lc.internal_links.length > 0 && (
+      <section class="bg-brand-50 rounded-2xl border border-brand-100 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-gray-900 mb-4">📚 Guide correlate ed elenco provinciale</h2>
+        <div class="flex flex-wrap gap-2">
+          {lc.internal_links.map((link) => (
+            <a href={link.url} class="bg-white border border-brand-200 rounded-lg px-4 py-2 hover:border-brand-500 hover:shadow-sm transition-all text-sm font-medium text-gray-700 hover:text-brand-500">
+              → {link.label}
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">
+        📍 Sostituzione vasca in doccia vicino a {city.name}
+      </h2>
+      <p class="text-gray-500 text-sm mb-6">Richiedi preventivi anche nei comuni limitrofi della zona:</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {nearbyCities.map((nc) => (
+          <a href={`/sostituzione-vasca-doccia/${nc.slug}/`} class="bg-white border border-gray-200 rounded-xl px-4 py-3 hover:border-brand-500 hover:shadow-md transition-all group text-center">
+            <span class="font-semibold text-gray-900 group-hover:text-brand-500 text-sm block">{nc.name}</span>
+            <span class="text-xs text-gray-400">{nc.zip} • {nc.deptName}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="pb-20 md:pb-0">
+      <div class="bg-gradient-to-r from-brand-700 to-brand-900 rounded-2xl p-8 text-center text-white">
+        <h2 class="text-xl md:text-2xl font-bold mb-3">
+          Richiedi fino a 4 preventivi gratuiti a {city.name} per la tua nuova doccia
+        </h2>
+        <p class="text-gray-300 mb-5 text-sm">
+          Intervento rapido in 24 Ore • Preventivo 100% Gratuito • Nessun impegno
+        </p>
+        <a href="#devis-form" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-bold px-8 py-3.5 rounded-xl transition-all shadow-lg hover:scale-[1.02]">
+          Richiedi Preventivo Gratis →
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

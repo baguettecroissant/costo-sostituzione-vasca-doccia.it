@@ -1,0 +1,20 @@
+---
+interface Props {
+  items: { label: string; href: string }[];
+}
+const { items } = Astro.props;
+---
+
+<nav aria-label="Percorso di navigazione" class="text-sm text-gray-300 mb-4 flex flex-wrap items-center gap-1">
+  <a href="/" class="hover:text-accent-400 transition-colors">Home</a>
+  {items.map((item, i) => (
+    <>
+      <span class="mx-1 text-gray-500">/</span>
+      {i < items.length - 1 ? (
+        <a href={item.href} class="hover:text-accent-400 transition-colors">{item.label}</a>
+      ) : (
+        <span class="text-white font-medium">{item.label}</span>
+      )}
+    </>
+  ))}
+</nav>

@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../../site.config';
+---
+
+<BaseLayout
+  title={`Chi Siamo | ${siteConfig.name}`}
+  description={`Chi siamo, qual è la nostra missione e come aiutiamo i proprietari di casa in tutta Italia a trovare il miglior preventivo per sostituire la vasca con la doccia.`}
+  canonical="/chi-siamo/"
+>
+  <section class="gradient-hero text-white py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <h1 class="text-3xl md:text-4xl font-extrabold mb-4">
+        🔍 Chi Siamo
+      </h1>
+      <p class="text-gray-300 text-lg max-w-xl mx-auto">
+        La nostra missione è semplificare il processo di sostituzione della vasca con la doccia, offrendo trasparenza sui prezzi e facilitando l'incontro con i migliori installatori locali.
+      </p>
+    </div>
+  </section>
+
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 py-12 text-gray-700 leading-relaxed text-sm space-y-6">
+    <div>
+      <h2 class="text-xl font-bold text-gray-900 mb-3">La nostra missione</h2>
+      <p>
+        Sostituire la vecchia vasca da bagno con una comoda doccia moderna può rivelarsi un'operazione che suscita molti interrogativi: la scelta dei materiali, il riposizionamento dello scarico, la ricerca di installatori specializzati affidabili e il timore di spendere troppo sono preoccupazioni comuni a tutti i proprietari di casa.
+      </p>
+      <p class="mt-3">
+        <strong>{siteConfig.name}</strong> è nato con un obiettivo chiaro: fornire una guida completa ai costi reali della sostituzione vasca con doccia, spiegare in modo accessibile le normative fiscali e mettere a disposizione un sistema di confronto preventivi rapido, sicuro e gratuito.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="text-xl font-bold text-gray-900 mb-3">Come funziona il servizio?</h2>
+      <p>
+        Collaboriamo con la piattaforma <strong>Edilnet.it</strong>, leader in Italia nella generazione di preventivi per la casa. Quando invii una richiesta tramite il nostro modulo:
+      </p>
+      <ul class="list-disc list-inside mt-3 space-y-2">
+        <li>La tua richiesta viene trasmessa in tempo reale a imprese edili e artigiani qualificati nella tua zona.</li>
+        <li>Fino a un massimo di 4 aziende interessate ti ricontatteranno per proporti il loro preventivo, spesso previo sopralluogo tecnico gratuito.</li>
+        <li>Tu sei libero di confrontare le offerte e scegliere la ditta che preferisci. Il servizio è 100% gratuito e non ti vincola in alcun modo.</li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="text-xl font-bold text-gray-900 mb-3">Valori ed E-E-A-T</h2>
+      <p>
+        Crediamo nella trasparenza e nell'accuratezza delle informazioni. I nostri listini e le nostre guide sono costantemente aggiornati con i dati di mercato reali del 2026 e tengono conto delle variazioni territoriali (Nord/Centro/Sud Italia) e delle specifiche normative fiscali nazionali (Bonus Casa 50%, IVA Agevolata, Bonus Barriere Architettoniche).
+      </p>
+    </div>
+  </section>
+</BaseLayout>

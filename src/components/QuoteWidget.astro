@@ -1,0 +1,85 @@
+---
+/**
+ * Edilnet Mock Form Widget
+ * Captures user intent (type of renovation, location/ZIP) and redirects to the Edilnet affiliate link in a new tab.
+ */
+interface Props {
+  keyword?: string;
+  city?: string;
+}
+
+import { siteConfig } from '../../site.config';
+
+const { keyword = siteConfig.niche.name, city = '' } = Astro.props;
+const affiliateLink = siteConfig.edilnet.affiliateLink;
+---
+
+<div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-brand-700 to-brand-800 px-6 py-5 text-white">
+    <h3 class="text-xl font-bold">
+      Preventivo Sostituzione Vasca{city ? ` a ${city}` : ''}
+    </h3>
+    <p class="text-brand-200 text-sm mt-1">Confronta fino a 4 preventivi • Gratuito & Senza Impegno</p>
+  </div>
+
+  <!-- Interactive Form -->
+  <form id="edilnet-mock-form" class="p-6 space-y-4">
+    <div>
+      <label for="renovation-type" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Tipo di Intervento</label>
+      <select id="renovation-type" name="renovation_type" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all cursor-pointer">
+        <option value="vasca-doccia" selected>Sostituzione Vasca in Doccia</option>
+        <option value="vasca-doccia-anziani">Doccia Accessibile per Anziani / Disabili</option>
+        <option value="doccia-filo-pavimento">Doccia a Filo Pavimento / Walk-in</option>
+        <option value="completa">Ristrutturazione Completa Bagno</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="zip-code" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Città o CAP del cantiere</label>
+      <input type="text" id="zip-code" name="zip_code" placeholder={city ? `${city}` : "Esempio: Roma, Milano, 00100..."} required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all" />
+    </div>
+
+    <div class="pt-2">
+      <button type="submit" class="w-full bg-accent-500 hover:bg-accent-600 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-lg text-base cursor-pointer hover:scale-[1.01] flex items-center justify-center gap-2">
+        <span>Richiedi Preventivi Gratis →</span>
+      </button>
+    </div>
+
+    <!-- Trust Badges -->
+    <div class="pt-4 border-t border-gray-100">
+      <div class="grid grid-cols-3 gap-2 text-center text-[10px] text-gray-500 font-semibold">
+        <div class="flex flex-col items-center">
+          <span class="text-green-500 text-base mb-0.5">✓</span>
+          <span>100% Gratuito</span>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-green-500 text-base mb-0.5">✓</span>
+          <span>Nessun Vincolo</span>
+        </div>
+        <div class="flex flex-col items-center">
+          <span class="text-green-500 text-base mb-0.5">✓</span>
+          <span>Imprese Locali</span>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script define:vars={{ affiliateLink }}>
+  const form = document.getElementById('edilnet-mock-form');
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const type = document.getElementById('renovation-type').value;
+      const zip = document.getElementById('zip-code').value;
+      
+      // Open affiliate link in new tab
+      window.open(affiliateLink, '_blank', 'noopener,nofollow,sponsored');
+      
+      // Optionally redirect current page to a thank you page or confirmation
+      // window.location.href = "/richiesta-inviata";
+    });
+  }
+</script>

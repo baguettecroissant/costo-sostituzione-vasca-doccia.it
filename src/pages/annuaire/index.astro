@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../../site.config';
+import { getAllDepartments, getCitiesByDepartment } from '../../lib/cities';
+
+const departments = getAllDepartments();
+---
+
+<BaseLayout
+  title={`Elenco Province Sostituzione Vasca con Doccia | ${siteConfig.name}`}
+  description={`Trova ditte per la sostituzione della vasca con la doccia nella tua zona. Elenco completo per province e comuni con preventivi gratuiti.`}
+  canonical="/annuaire/"
+>
+  <section class="gradient-hero text-white py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h1 class="text-3xl md:text-4xl font-extrabold mb-4">
+        📍 Sostituzione Vasca con Doccia per Province e Città
+      </h1>
+      <p class="text-gray-300 text-lg">
+        Seleziona la tua provincia e trova gli installatori specializzati vicino a te
+      </p>
+    </div>
+  </section>
+
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    {departments.map((dept) => {
+      const deptCities = getCitiesByDepartment(dept.code);
+      return (
+        <div id={`dept-${dept.code}`} class="mb-10">
+          <h2 class="text-xl font-bold text-gray-900 mb-1 flex items-center gap-2">
+            <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-sm font-mono font-data">{dept.code}</span>
+            <a href={`/provincia/${dept.code.toLowerCase()}/`} class="hover:text-brand-500 transition-colors">
+              {dept.name}
+            </a>
+            <span class="text-gray-400 text-sm font-normal">({dept.region})</span>
+          </h2>
+          <div class="flex flex-wrap gap-2 mt-3">
+            {deptCities.map((city) => (
+              <a
+                href={`/sostituzione-vasca-doccia/${city.slug}/`}
+                class="bg-white border border-gray-200 rounded-lg px-3 py-2 hover:border-brand-500 hover:shadow-sm transition-all text-sm font-medium text-gray-700 hover:text-brand-500"
+              >
+                {city.name} ({city.zip})
+              </a>
+            ))}
+          </div>
+        </div>
+      );
+    })}
+  </section>
+</BaseLayout>
